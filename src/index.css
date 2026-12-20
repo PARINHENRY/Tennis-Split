@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+body { @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100; }
+button { touch-action: manipulation; }
+:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
