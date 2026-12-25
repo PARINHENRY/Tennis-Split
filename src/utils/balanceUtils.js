@@ -1,4 +1,4 @@
-// Pure money math. ALL amounts are integer paise. No I/O, no Date.now().
+﻿// Pure money math. ALL amounts are integer paise. No I/O, no Date.now().
 
 /** Parse user text like "12", "12.5", "1,200.75" into integer paise. Returns 0 for empty/invalid. */
 export function rupeesToPaise(input) {
@@ -90,13 +90,6 @@ export function rankPlayers(players, balances) {
     .sort((a, b) => a.balance - b.balance || a.name.localeCompare(b.name));
 }
 
-/** Among selected players, those tied for the lowest balance. */
-export function whoPaysAmong(selectedIds, balances) {
-  if (!selectedIds.length) return [];
-  const min = Math.min(...selectedIds.map((id) => balances[id] || 0));
-  return selectedIds.filter((id) => (balances[id] || 0) === min);
-}
-
 export function compareSessions(a, b) {
   return a.date.localeCompare(b.date) || (a.updatedAt || '').localeCompare(b.updatedAt || '') || a.id.localeCompare(b.id);
 }
@@ -115,4 +108,57 @@ export function playerHistory(playerId, sessions) {
     rows.push({ session: s, share, paid: entry.amountPaidPaise, net, running });
   }
   return rows;
+}
+
+/* ---------- Family / shared-pocket netting (display & recommendation only) ---------- */
+
+/** Case-insensitive grouping key; '' means solo. */
+export const familyKey = (g) => (g || '').trim().toLowerCase();
+
+/**
+ * Merge players with the same non-empty familyGroup into one entry whose balance is the SUM of
+ * members' balances. Solo players stay individual. Sorted most negative first.
+ * Session cost splitting is unaffected (still per individual).
+ */
+export function groupBalances(players, balances) {
+  const map = new Map();
+  for (const p of players) {
+    const fk = familyKey(p.familyGroup);
+    const key = fk ? `f:${fk}` : `p:${p.id}`;
+    let e = map.get(key);
+    if (!e) {
+      e = { key, family: fk ? p.familyGroup.trim() : '', familyKey: fk, members: [], balance: 0 };
+      map.set(key, e);
+    }
+    const b = balances[p.id] || 0;
+    e.members.push({ id: p.id, name: p.name, balance: b });
+    e.balance += b;
+  }
+  return [...map.values()]
+    .map((e) => {
+      const members = [...e.members].sort((a, b) => a.name.localeCompare(b.name));
+      const label = e.family ? `${members.map((m) => m.name).join(' + ')} (${e.family})` : members[0].name;
+      return { ...e, members, label };
+    })
+    .sort((a, b) => a.balance - b.balance || a.label.localeCompare(b.label));
+}
+
+/**
+ * Who should pay today among the players present? Compares netted (family) balances; returns the
+ * tied lowest groups, each with only the members who are actually present.
+ */
+export function whoPaysToday(selectedIds, players, balances) {
+  const present = new Set(selectedIds);
+  const groups = groupBalances(players, balances)
+    .map((g) => ({ ...g, present: g.members.filter((m) => present.has(m.id)) }))
+    .filter((g) => g.present.length > 0);
+  if (!groups.length) return [];
+  const min = Math.min(...groups.map((g) => g.balance));
+  return groups.filter((g) => g.balance === min).map((g) => ({
+    key: g.key,
+    family: g.family,
+    balance: g.balance,
+    memberIds: g.present.map((m) => m.id),
+    label: g.family ? `${g.present.map((m) => m.name).join(' + ')} (${g.family})` : g.present[0].name,
+  }));
 }

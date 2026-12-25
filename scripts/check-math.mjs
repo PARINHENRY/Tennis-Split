@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { splitShares, computeBalances, sumBalances, rupeesToPaise, formatINR, whoPaysAmong } from '../src/utils/balanceUtils.js';
+import { splitShares, computeBalances, sumBalances, rupeesToPaise, formatINR, whoPaysToday, groupBalances } from '../src/utils/balanceUtils.js';
 
 assert.equal(rupeesToPaise('500'), 50000);
 assert.equal(rupeesToPaise('12.5'), 1250);
@@ -24,5 +24,16 @@ const sessions = [
 ];
 const bal = computeBalances(players, sessions);
 assert.equal(sumBalances(bal), 0);
-assert.deepEqual(whoPaysAmong(['a', 'd'], bal).length >= 1, true);
-console.log('balance math OK', bal);
+// Family netting: a + b are one family; sessions still split per individual (3 players = thirds).
+const fam = players.map((p) => ({ ...p, familyGroup: p.id === 'a' ? 'Sharma' : p.id === 'b' ? ' sharma ' : '' }));
+const groups = groupBalances(fam, bal);
+assert.equal(groups.length, 3);
+assert.equal(groups.reduce((x, g) => x + g.balance, 0), 0);
+const sharma = groups.find((g) => g.family);
+assert.equal(sharma.balance, bal.a + bal.b);
+const s3 = splitShares(60000, ['a', 'b', 'c'], 'x');
+assert.deepEqual(Object.values(s3), [20000, 20000, 20000]);
+// a+b netted is the highest, so among {a,d} only d (solo, negative) should pay
+const payers = whoPaysToday(['a', 'd'], fam, bal);
+assert.equal(payers.length, 1);
+console.log('balance math OK', bal, payers[0].label);

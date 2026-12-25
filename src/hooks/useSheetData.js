@@ -9,6 +9,10 @@ export function applyOp(data, op) {
     case 'addPlayer':
       return data.players.some((p) => p.id === payload.player.id)
         ? data : { ...data, players: [...data.players, payload.player] };
+    case 'updatePlayer':
+      return data.players.some((p) => p.id === payload.player.id)
+        ? { ...data, players: data.players.map((p) => (p.id === payload.player.id ? { ...p, ...payload.player } : p)) }
+        : { ...data, players: [...data.players, payload.player] };
     case 'addSession':
     case 'updateSession': {
       const s = payload.session;
@@ -44,7 +48,7 @@ export function useSheetData() {
 
   /** Flush FIFO, then pull. Safe to call from any trigger; concurrent calls are ignored. */
   const sync = useCallback(async () => {
-    if (flushing.current || !api.getScriptUrl()) return;
+    if (flushing.current || !api.isConfigured()) return;
     if (!navigator.onLine) {
       setError(queueRef.current.length ? 'Offline — changes will sync when you reconnect' : 'Offline — showing saved data');
       return;
@@ -101,14 +105,20 @@ export function useSheetData() {
     sync();
   }, [commitQueue, sync]);
 
-  const addPlayer = useCallback(async (name) => {
+  const addPlayer = useCallback(async (name, familyGroup = '') => {
     const clean = name.trim();
     const known = baseRef.current.players.concat(queueRef.current.flatMap((o) => (o.payload.player ? [o.payload.player] : [])));
     const dupe = known.find((p) => p.name.toLowerCase() === clean.toLowerCase());
     if (dupe) return dupe;
-    const player = { id: newId(), name: clean, createdAt: new Date().toISOString() };
+    const player = { id: newId(), name: clean, familyGroup: familyGroup.trim(), createdAt: new Date().toISOString() };
     enqueue('addPlayer', { player });
     return player;
+  }, [enqueue]);
+
+  const updatePlayer = useCallback(async (id, changes) => {
+    const current = queueRef.current.reduce(applyOp, baseRef.current).players.find((p) => p.id === id);
+    if (!current) return;
+    enqueue('updatePlayer', { player: { ...current, ...changes } });
   }, [enqueue]);
 
   const saveSession = useCallback(async (session, isEdit) => {
@@ -121,6 +131,6 @@ export function useSheetData() {
   return {
     players: view.players, sessions: view.sessions, lastSynced: base.lastSynced,
     pendingCount: queue.length, pendingSessionIds,
-    syncing, error, refresh: sync, addPlayer, saveSession, removeSession,
+    syncing, error, refresh: sync, addPlayer, updatePlayer, saveSession, removeSession,
   };
 }

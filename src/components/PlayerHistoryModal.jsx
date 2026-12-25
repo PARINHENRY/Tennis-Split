@@ -1,6 +1,7 @@
 import Modal from './Modal.jsx';
 import { playerHistory, formatINR } from '../utils/balanceUtils.js';
 import { formatShortDate } from '../utils/dateUtils.js';
+import FamilyBadge from './FamilyBadge.jsx';
 
 const tone = (v) => (v < 0 ? 'text-red-600 dark:text-red-400' : v > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500');
 
@@ -9,6 +10,7 @@ export default function PlayerHistoryModal({ player, sessions, balance, onClose 
   return (
     <Modal title={player.name} onClose={onClose}>
       <div className="text-center mb-4">
+        {player.familyGroup && <div className="mb-1"><FamilyBadge group={player.familyGroup} /></div>}
         <div className="text-xs text-slate-500">Current balance</div>
         <div className={`text-3xl font-bold ${tone(balance)}`}>{formatINR(balance, { signed: true })}</div>
       </div>

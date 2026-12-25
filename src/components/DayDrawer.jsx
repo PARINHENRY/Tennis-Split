@@ -2,6 +2,7 @@ import { Plus, Pencil } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { formatLongDate } from '../utils/dateUtils.js';
 import { formatINR } from '../utils/balanceUtils.js';
+import { FamilyDot } from './FamilyBadge.jsx';
 
 export default function DayDrawer({ pendingSessionIds, date, sessions, playersById, onClose, onAdd, onEdit }) {
   return (
@@ -17,7 +18,7 @@ export default function DayDrawer({ pendingSessionIds, date, sessions, playersBy
             <ul className="mt-2 text-sm space-y-0.5">
               {s.entries.map((e) => (
                 <li key={e.playerId} className="flex justify-between">
-                  <span>{playersById[e.playerId]?.name || 'Unknown'}</span>
+                  <span className="inline-flex items-center gap-1.5"><FamilyDot group={playersById[e.playerId]?.familyGroup} />{playersById[e.playerId]?.name || 'Unknown'}</span>
                   <span className={e.amountPaidPaise ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}>
                     {e.amountPaidPaise ? `paid ${formatINR(e.amountPaidPaise)}` : '—'}
                   </span>

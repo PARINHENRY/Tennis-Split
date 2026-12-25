@@ -1,14 +1,18 @@
-﻿const URL_KEY = 'ttx.appsScriptUrl';
-const CACHE_KEY = 'ttx.cache.v1';
+﻿const CACHE_KEY = 'ttx.cache.v1';
+
+import { DEFAULT_APPS_SCRIPT_URL } from '../config.js';
+
+// Any URL saved by an older version's Settings override is discarded.
+try { localStorage.removeItem('ttx.appsScriptUrl'); } catch { /* ignore */ }
 
 export function getScriptUrl() {
-  return (localStorage.getItem(URL_KEY) || import.meta.env.VITE_APPS_SCRIPT_URL || '').trim();
+  return (import.meta.env.VITE_APPS_SCRIPT_URL || DEFAULT_APPS_SCRIPT_URL || '').trim();
 }
 
-export function setScriptUrl(url) {
-  const v = (url || '').trim();
-  if (v) localStorage.setItem(URL_KEY, v);
-  else localStorage.removeItem(URL_KEY);
+/** False while the URL is empty or still the YOUR_SCRIPT_ID placeholder. */
+export function isConfigured() {
+  const u = getScriptUrl();
+  return !!u && !u.includes('YOUR_SCRIPT_ID');
 }
 
 export function loadCache() {
